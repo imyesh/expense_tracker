@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5f8b" id="theme-color-meta">
+<title>Expense Tracker</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+try {
+  var savedTheme = localStorage.getItem("theme");
+  if (savedTheme === "dark" || savedTheme === "light") {
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  }
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Sign up / Log in -->
+<section class="auth" id="auth" hidden>
+  <div class="auth-head">
+    <div>
+      <h1>Expense Tracker</h1>
+      <p class="sub">Sign in to see your own expenses.</p>
+    </div>
+    <button type="button" class="theme-btn" id="theme-toggle-auth" aria-label="Toggle color theme">Dark</button>
+  </div>
+  <form id="auth-form" class="panel" novalidate>
+    <div class="tabs">
+      <button type="button" id="tab-login" class="on">Log in</button>
+      <button type="button" id="tab-signup">Sign up</button>
+    </div>
+    <label>Login ID
+      <input name="username" autocomplete="username" maxlength="30" placeholder="e.g. ravi_k">
+    </label>
+    <label>Password
+      <input name="password" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+    </label>
+    <label id="confirm-wrap" hidden>Confirm password
+      <input name="confirm" type="password" autocomplete="new-password">
+    </label>
+    <p id="auth-error" class="error" role="alert"></p>
+    <button type="submit" class="primary" id="auth-submit">Log in</button>
+  </form>
+</section>
+
+<!-- The tracker (shown after login) -->
+<div id="app" hidden>
+
+<header class="top">
+  <div class="userbar">
+    <h1>Expenses</h1>
+    <span>Signed in as <b id="who"></b></span>
+    <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">Dark</button>
+    <button id="account-btn" type="button">Account</button>
+    <button id="logout" type="button">Log out</button>
+  </div>
+
+  <div class="month-nav">
+    <button id="prev" aria-label="Previous month">&lsaquo;</button>
+    <input type="month" id="month" aria-label="Month">
+    <button id="next" aria-label="Next month">&rsaquo;</button>
+  </div>
+</header>
+
+<p class="status" id="status" role="status" aria-live="polite"></p>
+
+<main class="layout">
+
+  <section>
+    <div class="total">
+      <p class="total-label" id="total-label">Spent this month</p>
+      <p class="total-amount" id="total">&#8377;0</p>
+      <p class="total-sub" id="count"></p>
+
+      <div class="budget-box" id="budget-box">
+        <div class="budget-head">
+          <span id="budget-text" class="budget-text">No monthly budget set</span>
+          <div class="budget-actions">
+            <button type="button" id="budget-edit-btn" class="link-btn">Set budget</button>
+            <button type="button" id="budget-clear-btn" class="link-btn" hidden>Clear</button>
+          </div>
+        </div>
+        <div class="budget-track" id="budget-track" hidden>
+          <div class="budget-fill" id="budget-fill"></div>
+        </div>
+        <form id="budget-form" class="budget-form" hidden novalidate>
+          <input id="budget-input" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Monthly limit (&#8377;)" aria-label="Monthly budget amount">
+          <button type="submit" class="primary">Save</button>
+          <button type="button" id="budget-cancel-btn">Cancel</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>By category</h2>
+        <small class="hint">Click a bar to filter</small>
+      </div>
+      <div id="breakdown" class="bars"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Last 6 months</h2>
+        <small class="hint">Click a month to jump</small>
+      </div>
+      <div id="trend" class="trend"></div>
+    </div>
+  </section>
+
+  <section>
+    <form id="form" class="panel" novalidate>
+      <h2 id="form-title">Add expense</h2>
+
+      <label>Title
+        <input name="title" maxlength="100" required placeholder="Lunch at canteen">
+      </label>
+
+      <div class="row">
+        <label>Amount (&#8377;)
+          <input name="amount" type="number" step="0.01" min="0.01"
+                 inputmode="decimal" required placeholder="120">
+        </label>
+        <label>Date
+          <input name="date" type="date" required>
+        </label>
+      </div>
+
+      <div class="cat-label-row">
+        <label for="cat-select">Category</label>
+        <button type="button" id="manage-cats-btn" class="link-btn">Manage categories</button>
+      </div>
+      <select id="cat-select" name="category" class="full-select" required></select>
+
+      <label>Note
+        <input name="note" maxlength="200" placeholder="Optional">
+      </label>
+
+      <p id="error" class="error" role="alert"></p>
+
+      <div class="actions">
+        <button type="submit" class="primary" id="submit">Add expense</button>
+        <button type="button" id="cancel" hidden>Cancel edit</button>
+      </div>
+    </form>
+
+    <div class="panel">
+      <div class="list-head">
+        <h2>Transactions</h2>
+        <button id="export" type="button">Export CSV</button>
+      </div>
+
+      <div class="filters">
+        <input id="search" type="search" placeholder="Search title" aria-label="Search title">
+        <select id="filter-cat" aria-label="Filter by category">
+          <option value="">All categories</option>
+        </select>
+      </div>
+
+      <p id="filter-summary" class="filter-summary" hidden></p>
+
+      <ul id="list" class="list"></ul>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<!-- Custom categories modal -->
+<dialog id="cat-dialog" class="dialog" aria-labelledby="cat-dialog-title">
+  <div class="dialog-head">
+    <h2 id="cat-dialog-title">Categories</h2>
+    <button type="button" class="close-btn" data-close="cat-dialog" aria-label="Close">&times;</button>
+  </div>
+  <form id="cat-form" class="inline-form" novalidate>
+    <input id="cat-name-input" maxlength="30" placeholder="New category (e.g. Subscriptions)" aria-label="New category name">
+    <button type="submit" class="primary">Add</button>
+  </form>
+  <p id="cat-error" class="error" role="alert"></p>
+  <ul id="cat-list" class="cat-list"></ul>
+</dialog>
+
+<!-- Account settings modal -->
+<dialog id="account-dialog" class="dialog" aria-labelledby="account-dialog-title">
+  <div class="dialog-head">
+    <h2 id="account-dialog-title">Account settings</h2>
+    <button type="button" class="close-btn" data-close="account-dialog" aria-label="Close">&times;</button>
+  </div>
+
+  <form id="password-form" class="dialog-section" novalidate>
+    <h3>Change password</h3>
+    <label>Current password
+      <input name="currentPassword" type="password" autocomplete="current-password" required>
+    </label>
+    <label>New password
+      <input name="newPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>
+    </label>
+    <label>Confirm new password
+      <input name="confirmPassword" type="password" autocomplete="new-password" required>
+    </label>
+    <p id="pw-msg" class="error" role="alert"></p>
+    <button type="submit" class="primary">Update password</button>
+  </form>
+
+  <form id="delete-account-form" class="dialog-section danger-zone" novalidate>
+    <h3>Delete account</h3>
+    <p class="sub-note">Permanently removes your account and all expenses, budgets, and custom categories.</p>
+    <label>Confirm with password
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <p id="del-acc-err" class="error" role="alert"></p>
+    <button type="submit" class="danger-btn">Delete account</button>
+  </form>
+</dialog>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script src="js/auth.js"></script>
+</body>
+</html>

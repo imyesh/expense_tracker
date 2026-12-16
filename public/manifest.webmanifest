@@ -1,0 +1,17 @@
+{
+  "name": "Expense Tracker",
+  "short_name": "Expenses",
+  "description": "Personal monthly expense tracker with categories, charts, and budgets.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f6",
+  "theme_color": "#1f5f8b",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
